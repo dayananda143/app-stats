@@ -13,6 +13,7 @@ import HardwareSection from './components/HardwareSection';
 import ConnectivityCard from './components/ConnectivityCard';
 import LoginPage from './components/LoginPage';
 import BackupModal from './components/BackupModal';
+import CronModal from './components/CronModal';
 import VisitsCard from './components/VisitsCard';
 
 const SOCKET_URL = typeof window !== 'undefined' && window.location.port === '5173'
@@ -42,6 +43,7 @@ export default function App() {
   const [settingsModal, setSettingsModal] = useState(false);
   const [systemHistoryModal, setSystemHistoryModal] = useState(false);
   const [backupModal, setBackupModal] = useState(false);
+  const [cronModal, setCronModal] = useState(false);
   const [actionState, setActionState] = useState({});
   const [alertCount, setAlertCount] = useState(0);
   const [sortBy, setSortBy] = useState(() => localStorage.getItem('sort-by') || 'name');
@@ -215,6 +217,14 @@ export default function App() {
               </svg>
             </IconBtn>
 
+            {/* Cron Jobs */}
+            <IconBtn onClick={() => setCronModal(true)} title="Cron Jobs">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <circle cx="12" cy="12" r="9" strokeLinecap="round" strokeLinejoin="round" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 3" />
+              </svg>
+            </IconBtn>
+
             {/* Settings */}
             <IconBtn onClick={() => setSettingsModal(true)} title="Settings">
               <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -306,6 +316,7 @@ export default function App() {
       )}
       {settingsModal && <SettingsModal token={token} onClose={() => setSettingsModal(false)} />}
       {backupModal && <BackupModal token={token} onClose={() => setBackupModal(false)} />}
+      {cronModal && <CronModal token={token} onClose={() => setCronModal(false)} />}
       {systemHistoryModal && <SystemHistoryModal token={token} onClose={() => setSystemHistoryModal(false)} />}
     </div>
   );

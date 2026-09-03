@@ -24,6 +24,7 @@ const settings = require('./settings');
 const { sendTempAlert, sendProcessAlert } = require('./mailer');
 const { sendTelegramTempAlert, sendTelegramProcessAlert, sendTelegramWithChatId } = require('./telegram');
 const { checkAllCerts, getNewAlerts } = require('./ssl');
+const { getCronJobs } = require('./cronJobs');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
 
@@ -353,6 +354,37 @@ app.post('/api/internal/backup-alert', (req, res) => {
 });
 
 app.use('/api', requireAuth);
+
+// Re-confirm the admin password (used as a "are you sure" gate before risky actions, e.g. restarting app-stats itself)
+app.post('/api/auth/verify-password', (req, res) => {
+  const { password } = req.body || {};
+  if (!bcrypt.compareSync(password || '', process.env.ADMIN_PASSWORD_HASH || ''))
+    return res.status(401).json({ error: 'Incorrect password' });
+  res.json({ ok: true });
+});
+
+const ENV_PATH = path.join(__dirname, '../.env');
+
+app.post('/api/auth/change-password', (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!bcrypt.compareSync(currentPassword || '', process.env.ADMIN_PASSWORD_HASH || ''))
+    return res.status(401).json({ error: 'Current password is incorrect' });
+  if (!newPassword || newPassword.length < 6)
+    return res.status(400).json({ error: 'New password must be at least 6 characters' });
+
+  const newHash = bcrypt.hashSync(newPassword, 10);
+  try {
+    const envContent = fs.readFileSync(ENV_PATH, 'utf8');
+    const updated = envContent.includes('ADMIN_PASSWORD_HASH=')
+      ? envContent.replace(/^ADMIN_PASSWORD_HASH=.*$/m, `ADMIN_PASSWORD_HASH=${newHash}`)
+      : envContent.trimEnd() + `\nADMIN_PASSWORD_HASH=${newHash}\n`;
+    fs.writeFileSync(ENV_PATH, updated);
+    process.env.ADMIN_PASSWORD_HASH = newHash;
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save new password' });
+  }
+});
 
 // ─── Settings ─────────────────────────────────────────────────────────────────
 app.get('/api/settings', (req, res) => res.json(settings.load()));
@@ -749,6 +781,12 @@ app.post('/api/backup', (req, res) => {
   child.stderr.on('data', d => emit({ target, line: d.toString(), isErr: true }));
   child.on('error', err => { emit({ target, line: `Error: ${err.message}\n`, isErr: true }); emit({ target, done: true, code: 1 }); });
   child.on('close', code => { console.log(`[backup:${target}] exited with code ${code}`); emit({ target, done: true, code }); });
+});
+
+// ─── Cron jobs (system crontab) ───────────────────────────────────────────────
+app.get('/api/cron/jobs', async (req, res) => {
+  try { res.json(await getCronJobs()); }
+  catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.get('/api/backup/log', (req, res) => {
