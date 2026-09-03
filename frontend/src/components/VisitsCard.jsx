@@ -14,6 +14,7 @@ export default function VisitsCard({ token }) {
   const [days, setDays] = useState(14);
   const [metric, setMetric] = useState('requests'); // 'requests' | 'unique_ips'
   const [error, setError] = useState(null);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     fetch(`/api/visits?days=${days}`, {
@@ -56,27 +57,41 @@ export default function VisitsCard({ token }) {
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-slate-100 dark:border-slate-700/60 gap-2 flex-wrap">
-        <h2 className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">App Visits</h2>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-xs">
-            {[['requests','Requests'],['unique_ips','Unique IPs']].map(([v, l]) => (
-              <button key={v} onClick={() => setMetric(v)}
-                className={`px-2.5 py-1 transition-colors ${metric === v ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-                {l}
-              </button>
-            ))}
-          </div>
-          <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-xs">
-            {[7, 14, 30].map(d => (
-              <button key={d} onClick={() => setDays(d)}
-                className={`px-2.5 py-1 transition-colors ${days === d ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
-                {d}d
-              </button>
-            ))}
-          </div>
+      <button
+        onClick={() => setExpanded(e => !e)}
+        className="w-full flex items-center justify-between px-4 py-3.5 gap-2"
+      >
+        <div className="flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 transition-transform ${expanded ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          <h2 className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">App Visits</h2>
         </div>
-      </div>
+        {!expanded && (
+          <span className="text-xs text-slate-400 dark:text-slate-500">{totals.length} apps</span>
+        )}
+      </button>
+
+      {expanded && (
+        <>
+          <div className="flex items-center justify-end px-4 pb-3 border-b border-slate-100 dark:border-slate-700/60 gap-2 flex-wrap">
+            <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-xs">
+              {[['requests','Requests'],['unique_ips','Unique IPs']].map(([v, l]) => (
+                <button key={v} onClick={() => setMetric(v)}
+                  className={`px-2.5 py-1 transition-colors ${metric === v ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-xs">
+              {[7, 14, 30].map(d => (
+                <button key={d} onClick={() => setDays(d)}
+                  className={`px-2.5 py-1 transition-colors ${days === d ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>
+                  {d}d
+                </button>
+              ))}
+            </div>
+          </div>
 
       <div className="p-4 space-y-2.5">
         {totals.map(({ host, total }, i) => {
@@ -115,6 +130,8 @@ export default function VisitsCard({ token }) {
           );
         })}
       </div>
+        </>
+      )}
     </div>
   );
 }

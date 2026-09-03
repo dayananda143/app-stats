@@ -324,13 +324,20 @@ export default function App() {
 
 function IconBtn({ onClick, title, children }) {
   return (
-    <button
-      onClick={onClick}
-      title={title}
-      className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 transition-colors"
-    >
-      {children}
-    </button>
+    <div className="relative group/tooltip">
+      <button
+        onClick={onClick}
+        title={title}
+        className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 transition-colors"
+      >
+        {children}
+      </button>
+      {title && (
+        <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 dark:bg-slate-700 px-2 py-1 text-[11px] font-medium text-white opacity-0 scale-95 transition-all duration-100 group-hover/tooltip:opacity-100 group-hover/tooltip:scale-100 z-50">
+          {title}
+        </span>
+      )}
+    </div>
   );
 }
 
