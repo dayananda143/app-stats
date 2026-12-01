@@ -102,6 +102,7 @@ const DB_MAP = {
   'cooking-recipes-backend': { type: 'sqlite', file: '/home/raspbi/Documents/projects/cooking-recipes/backend/data/recipes.db' },
   'expenses-backend':        { type: 'sqlite', file: '/home/raspbi/Documents/projects/expenses/backend/data/expenses.db' },
   'stock-backend':           { type: 'sqlite', file: '/home/raspbi/Documents/projects/stock-portfolio/backend/data/portfolio.db' },
+  'tasks-backend':           { type: 'sqlite', file: '/home/raspbi/Documents/projects/tasks/backend/data/tasks.db' },
 };
 
 function getDbSize(name) {
@@ -763,7 +764,7 @@ app.post('/api/system/updates/install', (req, res) => {
 
 // ─── Backup ───────────────────────────────────────────────────────────────────
 const BACKUP_SCRIPT = '/home/raspbi/backup-db.sh';
-const VALID_TARGETS = ['portfolio', 'expenses', 'app-stats', 'moneymatriz', 'cooking-recipes', 'all'];
+const VALID_TARGETS = ['portfolio', 'expenses', 'app-stats', 'moneymatriz', 'cooking-recipes', 'tasks', 'all'];
 
 app.post('/api/backup', (req, res) => {
   const { target, socketId } = req.body || {};
@@ -790,13 +791,13 @@ app.get('/api/cron/jobs', async (req, res) => {
 });
 
 app.get('/api/backup/log', (req, res) => {
-  const labelToKey = { 'Portfolio': 'portfolio', 'Expenses': 'expenses', 'App Stats': 'app-stats', 'Money Matriz': 'moneymatriz', 'Cooking Recipes': 'cooking-recipes' };
+  const labelToKey = { 'Portfolio': 'portfolio', 'Expenses': 'expenses', 'App Stats': 'app-stats', 'Money Matriz': 'moneymatriz', 'Cooking Recipes': 'cooking-recipes', 'Tasks': 'tasks' };
   try {
     const raw = fs.readFileSync('/home/raspbi/backup.log', 'utf8');
     const lines = raw.trim().split('\n');
     const lastRun = {};
     for (const line of lines) {
-      const m = line.match(/(Portfolio|Expenses|App Stats|Money Matriz|Cooking Recipes) backup complete:.*?(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})/);
+      const m = line.match(/(Portfolio|Expenses|App Stats|Money Matriz|Cooking Recipes|Tasks) backup complete:.*?(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})/);
       if (m) {
         const key = labelToKey[m[1]];
         const ts = new Date(`${m[2]}T${m[3].replace('-', ':')}:00`).toISOString();

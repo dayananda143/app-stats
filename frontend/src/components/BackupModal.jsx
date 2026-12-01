@@ -7,6 +7,7 @@ const TARGETS = [
   { key: 'app-stats',        label: 'App Stats',       type: 'SQLite',     icon: '📊' },
   { key: 'moneymatriz',      label: 'Money Matriz',    type: 'PostgreSQL', icon: '🏦' },
   { key: 'cooking-recipes',  label: 'Cooking Recipes', type: 'SQLite',     icon: '🍳' },
+  { key: 'tasks',            label: 'Tasks',           type: 'SQLite',     icon: '✅' },
 ];
 
 const SOCKET_URL = typeof window !== 'undefined' && window.location.port === '5173'

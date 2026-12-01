@@ -11,6 +11,7 @@ const LABEL_TO_KEY = {
   'App Stats': 'app-stats',
   'Money Matriz': 'moneymatriz',
   'Cooking Recipes': 'cooking-recipes',
+  Tasks: 'tasks',
 };
 
 function labelFor(command) {
@@ -26,7 +27,7 @@ function readBackupLastRun() {
   try {
     const raw = fs.readFileSync(BACKUP_LOG, 'utf8');
     for (const line of raw.trim().split('\n')) {
-      const m = line.match(/(Portfolio|Expenses|App Stats|Money Matriz|Cooking Recipes) backup complete:.*?(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})/);
+      const m = line.match(/(Portfolio|Expenses|App Stats|Money Matriz|Cooking Recipes|Tasks) backup complete:.*?(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})/);
       if (!m) continue;
       const key = LABEL_TO_KEY[m[1]];
       if (key) lastRun[key] = new Date(`${m[2]}T${m[3].replace('-', ':')}:00`).toISOString();
