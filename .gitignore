@@ -6,3 +6,4 @@ data/
 backend/.env
 *.log
 .DS_Store
+.codegraph/
