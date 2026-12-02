@@ -37,6 +37,46 @@ export default function ProcessCard({ proc, actionState, onRestart, onStop, onSt
   const [editingNote, setEditingNote] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmError, setConfirmError] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // app-stats can manage its own pm2 process — require re-entering the password
+  // so a misclick can't take down the dashboard that's used to fix everything else.
+  const requiresPassword = proc.name === 'app-stats-backend';
+
+  const cancelConfirm = () => {
+    setConfirmAction(null);
+    setConfirmPassword('');
+    setConfirmError('');
+    setShowPassword(false);
+  };
+
+  const runConfirmedAction = async () => {
+    const action = confirmAction;
+    if (requiresPassword) {
+      setVerifying(true);
+      setConfirmError('');
+      try {
+        const res = await fetch('/api/auth/verify-password', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: confirmPassword }),
+        });
+        if (!res.ok) { setConfirmError('Incorrect password'); setVerifying(false); return; }
+      } catch {
+        setConfirmError('Could not reach server');
+        setVerifying(false);
+        return;
+      }
+      setVerifying(false);
+    }
+    cancelConfirm();
+    if (action === 'restart') onRestart();
+    else if (action === 'stop') onStop();
+    else if (action === 'start') onStart();
+  };
 
   const toggleCollapsed = () => {
     const next = !collapsed;
@@ -182,30 +222,52 @@ export default function ProcessCard({ proc, actionState, onRestart, onStop, onSt
       {/* Actions */}
       <div className="pt-1 border-t border-slate-200 dark:border-slate-700">
         {confirmAction ? (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-700 dark:text-slate-300 flex-1">
+          <div className="flex flex-col gap-2">
+            <span className="text-xs text-slate-700 dark:text-slate-300">
               {confirmAction === 'restart' && 'Restart '}
               {confirmAction === 'stop' && 'Stop '}
               {confirmAction === 'start' && 'Start '}
               <span className="font-semibold text-slate-900 dark:text-white">{displayName(proc.name)}</span>?
             </span>
-            <button
-              onClick={() => {
-                setConfirmAction(null);
-                if (confirmAction === 'restart') onRestart();
-                else if (confirmAction === 'stop') onStop();
-                else if (confirmAction === 'start') onStart();
-              }}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
-            >
-              Confirm
-            </button>
-            <button
-              onClick={() => setConfirmAction(null)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-            >
-              Cancel
-            </button>
+            {requiresPassword && (
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={e => { setConfirmPassword(e.target.value); setConfirmError(''); }}
+                  onKeyDown={e => e.key === 'Enter' && confirmPassword && runConfirmedAction()}
+                  placeholder="Enter password to confirm"
+                  autoFocus
+                  className="w-full bg-gray-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 pr-9 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeSlashIcon /> : <EyeIcon />}
+                </button>
+              </div>
+            )}
+            {confirmError && (
+              <span className="text-xs text-red-400">{confirmError}</span>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={runConfirmedAction}
+                disabled={verifying || (requiresPassword && !confirmPassword)}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
+              >
+                {verifying ? 'Checking…' : 'Confirm'}
+              </button>
+              <button
+                onClick={cancelConfirm}
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         ) : (
           <div className="flex gap-1.5 sm:gap-2 flex-wrap">
@@ -244,6 +306,23 @@ export default function ProcessCard({ proc, actionState, onRestart, onStop, onSt
         )}
       </div>
     </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </svg>
+  );
+}
+
+function EyeSlashIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 4.411m0 0L21 21" />
+    </svg>
   );
 }
 

@@ -88,7 +88,7 @@ export default function SettingsModal({ token, onClose }) {
             <div className="p-4 space-y-4">
               {tab === 'Thresholds' && <ThresholdsTab form={form} update={update} />}
               {tab === 'Notifications' && <NotificationsTab form={form} update={update} token={token} telegramTesting={telegramTesting} setTelegramTesting={setTelegramTesting} telegramTestResult={telegramTestResult} setTelegramTestResult={setTelegramTestResult} />}
-              {tab === 'Security' && <SecurityTab form={form} update={update} faceIdRegistered={faceIdRegistered} removingFaceId={removingFaceId} removeFaceId={removeFaceId} />}
+              {tab === 'Security' && <SecurityTab form={form} update={update} faceIdRegistered={faceIdRegistered} removingFaceId={removingFaceId} removeFaceId={removeFaceId} token={token} />}
             </div>
           )}
         </div>
@@ -210,7 +210,7 @@ function NotificationsTab({ form, update, token, telegramTesting, setTelegramTes
 }
 
 // ─── Security tab ─────────────────────────────────────────────────────────────
-function SecurityTab({ form, update, faceIdRegistered, removingFaceId, removeFaceId }) {
+function SecurityTab({ form, update, faceIdRegistered, removingFaceId, removeFaceId, token }) {
   return (
     <>
       <Group label="SSL Certificates">
@@ -260,8 +260,106 @@ function SecurityTab({ form, update, faceIdRegistered, removingFaceId, removeFac
             </button>
           )}
         </div>
+        <ChangePasswordSection token={token} />
       </Group>
     </>
+  );
+}
+
+// ─── Change Password ──────────────────────────────────────────────────────────
+function ChangePasswordSection({ token }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const reset = () => {
+    setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
+    setShowCurrent(false); setShowNew(false);
+  };
+
+  const submit = async () => {
+    setError('');
+    if (newPassword !== confirmPassword) { setError('New passwords do not match'); return; }
+    setChanging(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to change password');
+      reset();
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (e) { setError(e.message); }
+    setChanging(false);
+  };
+
+  const canSubmit = currentPassword && newPassword && confirmPassword && !changing;
+
+  return (
+    <div className="pt-3 mt-1 border-t border-slate-200/40 dark:border-slate-700/40 space-y-2">
+      <div className="text-sm text-slate-700 dark:text-slate-300 py-1">Change Password</div>
+      <PasswordInput placeholder="Current password" value={currentPassword} onChange={setCurrentPassword} show={showCurrent} setShow={setShowCurrent} />
+      <PasswordInput placeholder="New password" value={newPassword} onChange={setNewPassword} show={showNew} setShow={setShowNew} />
+      <PasswordInput placeholder="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} show={showNew} setShow={setShowNew} hideToggle />
+      {error && <div className="text-xs text-red-400">{error}</div>}
+      {success && <div className="text-xs text-emerald-400">✓ Password changed</div>}
+      <button
+        onClick={submit}
+        disabled={!canSubmit}
+        className="w-full py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
+      >
+        {changing ? 'Changing…' : 'Change Password'}
+      </button>
+    </div>
+  );
+}
+
+function PasswordInput({ placeholder, value, onChange, show, setShow, hideToggle }) {
+  return (
+    <div className="relative">
+      <input
+        type={show ? 'text' : 'password'}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 pr-9 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+      />
+      {!hideToggle && (
+        <button
+          type="button"
+          onClick={() => setShow(v => !v)}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+          tabIndex={-1}
+        >
+          {show ? <EyeSlashIcon /> : <EyeIcon />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </svg>
+  );
+}
+
+function EyeSlashIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 4.411m0 0L21 21" />
+    </svg>
   );
 }
 
